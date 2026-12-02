@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schneeschaufel-Krieg</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion – Spiel
+   IDEA Winterabend zwischen zwei Nachbarhäusern, Schnee als Waffe
+   PICTURE das Spielfeld selbst in voller Breite
+   COLOUR Nachtblau, Schneeweiß, Rot gegen Blau, Laternengelb als Akzent
+   TYPE Lilita One + Nunito
+   LAYOUT schmaler Titel, Spielfeld volle Breite, Steuerung darunter; Handy: Menü unter dem Spielfeld, Touch-Tasten */
+:root{color-scheme:dark;--bg:#0a1426;--ink:#eef4ff;--mute:#a7b8d4;--red:#e5533d;--blue:#3d8be5;--gold:#ffd166;--panel:#13213b;--edge:#24375a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 Nunito,system-ui,sans-serif;margin:0;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding-block:20px 32px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+h1{font:400 clamp(30px,5vw,46px)/1.05 'Lilita One',Nunito,sans-serif;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 14px}
+.stage{position:relative;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px var(--edge)}
+canvas{display:block;width:100%;aspect-ratio:2/1;touch-action:none;background:#0b1a33}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:rgba(6,12,26,.7);text-align:center;padding:16px}
+.ov h2{font:400 clamp(28px,4.6vw,54px)/1.05 'Lilita One',Nunito,sans-serif;margin:0 0 8px}
+.ov p{margin:0 0 16px;color:var(--mute)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+button{font:800 16px Nunito,sans-serif;border:0;border-radius:10px;padding:12px 18px;min-height:44px;cursor:pointer;background:var(--gold);color:#1b1300}
+button.alt{background:var(--edge);color:var(--ink)}
+button:hover{filter:brightness(1.08)}
+button:active{transform:translateY(1px)}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin-top:14px}
+.card{background:var(--panel);border-radius:12px;padding:14px 16px}
+.card h3{margin:0 0 6px;font-size:17px}
+.card p,.card ul{margin:0;color:var(--mute)}
+.card ul{padding-left:18px}
+.g{color:#7be08a}.r{color:var(--red)}.b{color:var(--blue)}
+kbd{display:inline-block;min-width:26px;text-align:center;background:#0a1426;border:1px solid var(--edge);border-bottom-width:3px;border-radius:6px;padding:0 6px;font:800 14px Nunito,sans-serif;color:var(--ink)}
+.seg{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin:0 0 16px}
+.seg span{color:var(--mute);margin-right:4px}
+.seg button{min-height:40px;padding:8px 14px}
+.seg button[aria-pressed=false]{background:var(--edge);color:var(--ink)}
+.touch{display:none;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}
+.touch button{min-height:64px;font-size:18px;background:var(--edge);color:var(--ink);user-select:none;-webkit-user-select:none;touch-action:none}
+.touch button.big{background:var(--red);color:#fff}
+@media (pointer:coarse){.touch.on{display:grid}}
+@media (max-width:640px){.ov{position:static;background:var(--panel);border-top:1px solid var(--edge)}}
+</style>
+
+<div class="wrap">
+  <h1>Schneeschaufel-Krieg</h1>
+  <p class="sub">Prototyp 0.3 · Geschenke sammeln und selbst einsetzen, Rundenzeit frei wählbar. Wer zuerst seine Einfahrt frei hat, fährt los.</p>
+  <div class="stage">
+    <canvas id="c" aria-label="Spielfeld: zwei Häuser, verschneite Einfahrten, Zaun in der Mitte"></canvas>
+    <div class="ov" id="menu"><div>
+      <h2>Wer räumt schneller?</h2>
+      <p>Schnee rüber zum Nachbarn werfen. Triffst du oft genug sein Dach, kommt die Dachlawine. Gelbe Kisten ausgraben, bis zu 2 sammeln und selbst einsetzen.</p>
+      <div class="seg" role="group" aria-label="Rundenzeit"><span>Rundenzeit</span><button data-min="1" aria-pressed="false">1 min</button><button data-min="2" aria-pressed="true">2 min</button><button data-min="3" aria-pressed="false">3 min</button><button data-min="5" aria-pressed="false">5 min</button></div>
+      <div class="btns"><button id="b2">2 Spieler · eine Tastatur</button><button id="bb" class="alt">Gegen Bot</button></div>
+    </div></div>
+    <div class="ov" id="end" hidden><div>
+      <h2 id="et">Rot gewinnt</h2>
+      <p id="es"></p>
+      <div class="btns"><button id="again">Nochmal</button><button id="tomenu" class="alt">Menü</button></div>
+    </div></div>
+  </div>
+  <div class="touch" id="touch">
+    <button data-k="l" aria-label="links">◀</button><button data-k="r" aria-label="rechts">▶</button>
+    <button data-k="kn">Dach</button><button id="tu">Geschenk</button><button data-k="th" class="big">Werfen</button>
+  </div>
+  <div class="keys">
+    <div class="card"><h3 class="r">Rot (links)</h3><p><kbd>A</kbd> <kbd>D</kbd> gehen · <kbd>W</kbd> halten = ausholen, loslassen = werfen · <kbd>S</kbd> halten direkt am Haus = eigenes Dach abklopfen · <kbd>E</kbd> Geschenk einsetzen</p></div>
+    <div class="card"><h3 class="b">Blau (rechts)</h3><p><kbd>←</kbd> <kbd>→</kbd> gehen · <kbd>↑</kbd> halten = ausholen, loslassen = werfen · <kbd>↓</kbd> halten direkt am Haus = eigenes Dach abklopfen · <kbd>Enter</kbd> Geschenk einsetzen</p></div>
+    <div class="card"><h3>Regeln</h3><ul><li>85 % der Einfahrt frei → Auto fährt los, Sieg</li><li>Dach bei 100 % → Lawine in die eigene Einfahrt</li><li>Ist die Zeit um, gewinnt, wer weniger Schnee hat · <kbd>R</kbd> Neustart</li></ul></div>
+    <div class="card"><h3>Geschenke im Schnee</h3><ul><li>Gelbe Kisten liegen im Schnee: hingraben, einsammeln, max. 2 im Rucksack, Einsatz der Reihe nach</li><li><span class="g">Streusalz</span> taut deine Einfahrt · <span class="g">Schneefräse</span> 6 s Turbo · <span class="g">Riesenball</span> nächster Wurf doppelt · <span class="g">Gartenzwerg</span> fliegt aufs Nachbardach (+25 %) · Alte Socke: nichts</li><li><span class="r">Kaputte Schaufel</span> wirkt sofort: 4 s Pause</li><li>Zufällig: <b>Föhn</b> taut alles, <b>Schneesturm</b> schneit alles zu</li></ul></div>
+  </div>
+</div>
+
+<script>
+{
+const W=1280,H=640,G=570,C=4,N=W/C,CAP=5200,INIT=42,WIN=.85,ANG=0.9;
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+const HOUSES=[{x0:30,x1:230,el:14,er:246,ridge:130,top:322,wall:G-150,col:'#b8443a',dark:'#8e2f27',load:0},{x0:1050,x1:1250,el:1034,er:1266,ridge:1150,top:322,wall:G-150,col:'#3a64b0',dark:'#2a4a86',load:0}];
+const DRIVE=[[232,628],[652,1048]],FENCE=[630,650],FTOP=G-72;
+const COLS=['#e5533d','#3d8be5'],NAMES=['Rot','Blau'],CARC=['#f2c230','#47b36b'];
+const active=new Uint8Array(N);
+for(let i=0;i<N;i++){const x=i*C+2;active[i]=((x>DRIVE[0][0]&&x<DRIVE[0][1])||(x>DRIVE[1][0]&&x<DRIVE[1][1]))?1:0}
+const sideOf=i=>(i*C+2)<640?0:1;
+const colAt=x=>Math.max(0,Math.min(N-1,Math.floor(x/C)));
+const snow=new Float32Array(N);
+let roundLen=120,items=[],pops=[],melt=[0,0],evT=25,itemT=10,storm=0,foehn=0,P,proj,parts,t,mode='bot',state='menu',shake=0,banner=null,cars,winner=null,endT=0,lastNote='';
+const K={},T={};
+const roofY=(h,x)=>h.top+(h.wall-h.top)*Math.abs(x-h.ridge)/((h.er-h.el)/2);
+const roofDepth=h=>Math.min(1,h.load/CAP)*34;
+const surf=x=>G-snow[colAt(x)];
+
+// Sound
+let AC=null;
+function sfx(d,f,vol=.22){if(!AC)return;try{const n=Math.floor(AC.sampleRate*d),b=AC.createBuffer(1,n,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n)**2;const s=AC.createBufferSource();s.buffer=b;const fl=AC.createBiquadFilter();fl.type='lowpass';fl.frequency.value=f;const g=AC.createGain();g.gain.value=vol;s.connect(fl).connect(g).connect(AC.destination);s.start()}catch(e){}}
+
+function mkP(s){return{s,x:s?860:420,face:s?-1:1,ch:0,charging:false,cd:0,knock:0,anim:0,walk:0,free:0,avg:INIT,fraese:0,kaputt:0,riesen:0,inv:[]}}
+const ITEMS=[['salz',2,'Streusalz','#7be08a'],['fraese',2,'Schneefräse','#ffb35c'],['riesen',2,'Riesenball','#dfeaff'],['zwerg',1.5,'Gartenzwerg','#ff8a7a'],['socke',1.5,'Alte Socke','#a7b8d4'],['kaputt',1.5,'Kaputte Schaufel','#ff6b5a']];
+function spawnItem(s){if(items.filter(it=>it.s===s).length>=5)return;const[a,b]=DRIVE[s],i=colAt(a+30+Math.random()*(b-a-60));let r=Math.random()*ITEMS.reduce((q,x)=>q+x[1],0),ty=ITEMS[0];for(const x of ITEMS){if((r-=x[1])<0){ty=x;break}}items.push({s,i,h:Math.max(2,snow[i]-(10+Math.random()*25)),ty,g:Math.random()*6})}
+function pop(p,txt,c){pops.push({x:p.x,y:surf(p.x)-100,txt,c,t:1.8})}
+function collect(p,it){const k=it.ty[0];
+  if(k==='kaputt'){items.splice(items.indexOf(it),1);p.kaputt=4;p.charging=false;pop(p,'Kaputte Schaufel! 4 s Pause','#ff6b5a');sfx(.3,300,.3);return}
+  if(p.inv.length>=2){pop(p,'Rucksack voll!','#a7b8d4');return}
+  items.splice(items.indexOf(it),1);p.inv.push(it.ty);pop(p,'+ '+it.ty[2],it.ty[3]);sfx(.25,1600,.25)}
+function useItem(p){if(state!=='play'||!p.inv.length)return;const ty=p.inv.shift(),k=ty[0],o=1-p.s;
+  if(k==='salz'){melt[p.s]=3;pop(p,'Streusalz: Einfahrt taut',ty[3])}
+  if(k==='fraese'){p.fraese=6;pop(p,'Schneefräse: 6 s Turbo',ty[3])}
+  if(k==='riesen'){p.riesen=1;pop(p,'Riesenball geladen',ty[3])}
+  if(k==='socke'){pop(p,'Eine Socke. Nichts passiert.',ty[3])}
+  if(k==='zwerg'){const h=HOUSES[o],x0=p.x+p.face*12,y0=surf(p.x)-40,pw=aimPower(x0,y0,p.face,h.ridge,roofY(h,h.ridge)-roofDepth(h)),v=300+pw*820;
+    proj.push({x:x0,y:y0,vx:p.face*v*Math.cos(ANG),vy:-v*Math.sin(ANG),m:CAP*.25,s:p.s,gnome:true});pop(p,'Gartenzwerg fliegt rüber!',ty[3])}
+  sfx(.2,1100,.25)}
+function reset(m){
+  mode=m;snow.fill(0);for(let i=0;i<N;i++)if(active[i])snow[i]=INIT+Math.random()*4;
+  HOUSES.forEach(h=>h.load=CAP*0.15);
+  P=[mkP(0),mkP(1)];proj=[];parts=[];t=0;shake=0;banner=null;winner=null;endT=0;
+  cars=[{x:250,dy:0,go:false},{x:930,dy:0,go:false}];bot.reset();items=[];pops=[];melt=[0,0];evT=22+Math.random()*10;itemT=10;storm=0;foehn=0;for(let k=0;k<3;k++){spawnItem(0);spawnItem(1)}
+}
+
+// Bot
+function aimPower(x0,y0,f,tx,ty){let best=0.5,be=1e9;for(let p=0;p<=1.001;p+=0.01){const v=300+p*820;let x=x0,y=y0,vx=f*v*Math.cos(ANG),vy=-v*Math.sin(ANG);for(let k=0;k<400;k++){vy+=1000/60;x+=vx/60;y+=vy/60;if(vy>0&&y>=ty)break}const e=Math.abs(x-tx);if(e<be){be=e;best=p}}return best}
+const bot={inp:{},reset(){this.inp={l:0,r:0,th:0,kn:0};this.st='dig';this.wait=1;this.goal=null;this.pw=.5},
+  pickDig(){let bx=900,bs=-1;for(let x=660;x<=1042;x+=8){let s=0;for(let k=0;k<8;k++){const i=colAt(x-6-k*C);if(active[i]&&sideOf(i)===1)s+=snow[i]}s+=Math.random()*20;if(s>bs){bs=s;bx=x}}return bx},
+  update(dt){const p=P[1],I=this.inp;I.l=I.r=0;if(p.inv.length&&Math.random()<dt*.4)useItem(p);
+    if(this.wait>0){this.wait-=dt;I.th=0;I.kn=0;return}
+    if(this.st==='knock'){if(p.x<1040){I.r=1;I.kn=0}else{I.kn=1;if(HOUSES[1].load<CAP*.45){I.kn=0;this.st='dig';this.wait=.3}}return}
+    if(this.st==='dig'){
+      if(HOUSES[1].load>CAP*.72&&Math.random()<.02){this.st='knock';return}
+      if(this.goal===null)this.goal=this.pickDig();
+      if(Math.abs(p.x-this.goal)>4){if(p.x<this.goal)I.r=1;else I.l=1;return}
+      const roof=HOUSES[0].load>CAP*.3&&Math.random()<.5,h=HOUSES[0];
+      const tx=roof?140+Math.random()*70:270+Math.random()*320,ty=roof?roofY(h,tx)-roofDepth(h):G-35;
+      this.pw=Math.max(0,Math.min(1,aimPower(p.x-12,surf(p.x)-38,-1,tx,ty)+(Math.random()-.5)*.08));
+      this.st='charge';I.th=1;return}
+    if(this.st==='charge'){I.th=1;if(p.charging&&p.ch>=this.pw){I.th=0;this.st='dig';this.goal=null;this.wait=.15+Math.random()*.4}}
+  }};
+
+function inputFor(s){if(mode==='bot'&&s===1)return bot.inp;return s===0?{l:K.KeyA||T.l,r:K.KeyD||T.r,th:K.KeyW||T.th,kn:K.KeyS||T.kn}:{l:K.ArrowLeft,r:K.ArrowRight,th:K.ArrowUp,kn:K.ArrowDown}}
+
+function deposit(i,m){const s=sideOf(i),w=[];let sum=0;for(let j=i-8;j<=i+8;j++){const ok=j>=0&&j<N&&active[j]&&sideOf(j)===s;const v=ok?Math.exp(-((j-i)**2)/18):0;w.push(v);sum+=v}if(!sum)return;for(let j=i-8,k=0;j<=i+8;j++,k++)if(w[k])snow[j]+=m*w[k]/sum/C}
+function puff(x,y,n){for(let k=0;k<n;k++)parts.push({x,y,vx:(Math.random()-.5)*160,vy:-Math.random()*140,r:2+Math.random()*4,life:.6})}
+function slide(s,m,n,lawine){const h=HOUSES[s],dir=s?-1:1;for(let k=0;k<n;k++){const x=h.ridge+dir*Math.random()*(h.er-h.el)/2;proj.push({x,y:roofY(h,x)-6,vx:dir*(140+Math.random()*(lawine?340:160)),vy:-Math.random()*60,m:m/n,s,chunk:true})}}
+
+function throwSnow(p){let tot=0;const f=p.face,big=p.riesen>0,wd=big?12:p.fraese>0?14:8,dep=big?22:16,dug=[];
+  for(let k=0;k<wd;k++){const i=colAt(p.x+f*(6+k*C));if(!active[i]||sideOf(i)!==p.s)continue;const take=Math.min(snow[i],dep);snow[i]-=take;tot+=take*C;dug.push(i)}
+  for(const it of items.slice())if(it.s===p.s&&dug.includes(it.i)&&snow[it.i]<=it.h+6)collect(p,it);
+  if(big&&tot>=25){p.riesen=0;tot*=2}
+  p.anim=.25;
+  if(tot<25){puff(p.x+f*14,surf(p.x+f*14),4);return}
+  const v=300+p.ch*820;
+  proj.push({x:p.x+f*12,y:surf(p.x)-38,vx:f*v*Math.cos(ANG),vy:-v*Math.sin(ANG),m:tot,s:p.s});sfx(.08,900);
+}
+function knockRoof(s){const h=HOUSES[s],m=h.load*.4;h.load-=m;slide(s,m,10,false);sfx(.3,400)}
+function lawine(s){const h=HOUSES[s],m=h.load*1.15;h.load=0;slide(s,m,36,true);shake=.8;banner={txt:'DACHLAWINE!',sub:NAMES[s]+' ist eingeschneit',c:COLS[s],t:2.2};sfx(1.4,220,.5)}
+
+function upP(p,dt){const I=inputFor(p.s),[a,b]=DRIVE[p.s];
+  let mv=(I.r?1:0)-(I.l?1:0);if(p.charging)mv*=.4;
+  p.x=Math.max(a+6,Math.min(b-6,p.x+mv*230*dt));if(mv)p.walk+=dt*12;
+  p.cd=Math.max(0,p.cd-dt);p.anim=Math.max(0,p.anim-dt);p.fraese=Math.max(0,p.fraese-dt);p.kaputt=Math.max(0,p.kaputt-dt);
+  if(I.th&&!p.charging&&p.cd===0&&p.kaputt===0){p.charging=true;p.ch=0}
+  if(p.charging){p.ch=Math.min(1,p.ch+dt*(p.fraese>0?2.4:1.15));if(!I.th){throwSnow(p);p.charging=false;p.cd=p.fraese>0?.06:.3}}
+  const near=p.s?p.x>b-40:p.x<a+40;
+  if(I.kn&&near&&!p.charging){p.knock+=dt;if(p.knock>=.8){p.knock=0;knockRoof(p.s)}}else p.knock=0;
+}
+function stepProj(dt){for(let k=proj.length-1;k>=0;k--){const q=proj[k];q.vy+=1000*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;let hit=false;
+  if(q.chunk){const [a,b]=DRIVE[q.s],i=colAt(Math.max(a+2,Math.min(b-2,q.x)));if(q.y>=G-snow[i]){deposit(i,q.m);puff(q.x,q.y,2);hit=true}}
+  else{
+    if(q.x<-20||q.x>W+20||q.y>H){proj.splice(k,1);continue}
+    for(const h of HOUSES)if(q.x>h.el&&q.x<h.er&&q.y>=roofY(h,q.x)-roofDepth(h)){h.load+=q.m;puff(q.x,q.y,6);sfx(.06,500);hit=true;break}
+    if(!hit&&q.gnome&&q.y>=G-snow[colAt(q.x)]){puff(q.x,q.y,6);hit=true}
+    if(!hit&&!q.gnome&&q.x>FENCE[0]&&q.x<FENCE[1]&&q.y>=FTOP){deposit(colAt(q.vx>0?FENCE[0]-4:FENCE[1]+4),q.m);puff(q.x,q.y,4);hit=true}
+    if(!hit){const i=colAt(q.x);if(active[i]&&q.y>=G-snow[i]){deposit(i,q.m);puff(q.x,q.y,5);sfx(.05,300);hit=true}else if(q.y>=G)hit=true}
+  }
+  if(hit)proj.splice(k,1)}}
+function slump(){for(let it=0;it<2;it++)for(let i=0;i<N-1;i++){if(!active[i]||!active[i+1])continue;const d=snow[i]-snow[i+1],a=Math.abs(d);if(a>5){const tr=(a-5)*.25*Math.sign(d);snow[i]-=tr;snow[i+1]+=tr}}}
+function stats(){for(const p of P){let sum=0,n=0;for(let i=0;i<N;i++)if(active[i]&&sideOf(i)===p.s){n++;sum+=snow[i]}p.avg=sum/n;p.free=Math.max(0,Math.min(1,1-p.avg/INIT))}}
+
+function step(dt){
+  for(const q of pops){q.y-=30*dt;q.t-=dt}pops=pops.filter(q=>q.t>0);storm=Math.max(0,storm-dt);for(const p of parts){p.vy+=400*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}parts=parts.filter(p=>p.life>0);
+  shake=Math.max(0,shake-dt);if(banner&&(banner.t-=dt)<0)banner=null;
+  for(const c of cars)if(c.go)c.dy+=dt*(60+c.dy*3);
+  stepProj(dt);
+  if(state!=='play'){if(state==='over'&&(endT+=dt)>1.8&&document.getElementById('end').hidden)showEnd();return}
+  t+=dt;const rate=(.1+.2*Math.min(1,t/roundLen))*(storm>0?6:1);
+  for(let i=0;i<N;i++)if(active[i]){snow[i]+=rate*dt;const s=sideOf(i);if(melt[s]>0)snow[i]*=1-.14*dt;if(foehn>0)snow[i]*=1-.1*dt}
+  melt=melt.map(m=>Math.max(0,m-dt));
+  for(const h of HOUSES){h.load+=rate*230*.25*dt;if(foehn>0)h.load*=1-.1*dt}
+  foehn=Math.max(0,foehn-dt);
+  for(const it of items)it.h=Math.min(it.h,snow[it.i]);
+  if((itemT-=dt)<=0){itemT=9+Math.random()*4;spawnItem(0);spawnItem(1)}
+  if((evT-=dt)<=0&&t<roundLen-8){evT=24+Math.random()*12;if(Math.random()<.5){storm=6;banner={txt:'SCHNEESTURM!',sub:'Alle Einfahrten schneien zu',c:'#cfe3ff',t:2}}else{foehn=3.5;banner={txt:'FÖHN!',sub:'Warmer Wind taut alles an',c:'#ffb35c',t:2}}sfx(1,600,.3)}
+  if(mode==='bot')bot.update(dt);
+  P.forEach(p=>upP(p,dt));slump();
+  HOUSES.forEach((h,s)=>{if(h.load>=CAP)lawine(s)});
+  stats();
+  const w=P.filter(p=>p.free>=WIN);
+  if(w.length){winner=w.length===2?(P[0].avg<=P[1].avg?0:1):w[0].s;cars[winner].go=true;state='over';lastNote='Einfahrt frei, Auto ist raus!';banner={txt:'AUTO RAUS!',sub:NAMES[winner]+' fährt in die Arbeit',c:COLS[winner],t:2};sfx(.5,1200,.3)}
+  else if(t>=roundLen){state='over';const a=P[0].avg,b=P[1].avg;winner=Math.abs(a-b)<.5?-1:(a<b?0:1);lastNote=`Zeit um · Schnee in der Einfahrt: Rot ${Math.round(a)} cm · Blau ${Math.round(b)} cm`;endT=1.8}
+}
+
+// Drawing
+const bg=document.createElement('canvas');bg.width=W;bg.height=H;{
+  const g=bg.getContext('2d'),gr=g.createLinearGradient(0,0,0,G);gr.addColorStop(0,'#071225');gr.addColorStop(1,'#2a4672');g.fillStyle=gr;g.fillRect(0,0,W,H);
+  let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+  g.fillStyle='#fff';for(let k=0;k<90;k++){g.globalAlpha=.3+rnd()*.6;g.fillRect(rnd()*W,rnd()*260,1.5,1.5)}g.globalAlpha=1;
+  g.fillStyle='#fdf6d8';g.beginPath();g.arc(1000,90,30,0,7);g.fill();g.fillStyle='#2a4672';g.globalAlpha=.25;g.beginPath();g.arc(990,84,26,0,7);g.fill();g.globalAlpha=1;
+  [['#1d3358','#9fb6d8',250,160],['#152847','#c8d6ee',330,120]].forEach(([c,cap,base,amp])=>{const pts=[];for(let x=-40;x<=W+80;x+=70+rnd()*60)pts.push([x,base-rnd()*amp]);
+    g.fillStyle=c;g.beginPath();g.moveTo(-40,G);pts.forEach(p=>g.lineTo(...p));g.lineTo(W+80,G);g.fill();
+    g.fillStyle=cap;for(let k=1;k<pts.length-1;k++){const[px,py]=pts[k];if(py<pts[k-1][1]&&py<pts[k+1][1]){g.beginPath();g.moveTo(px,py);g.lineTo(px+(pts[k+1][0]-px)*.28,py+(pts[k+1][1]-py)*.28);g.lineTo(px+4,py+18);g.lineTo(px-6,py+12);g.lineTo(px+(pts[k-1][0]-px)*.28,py+(pts[k-1][1]-py)*.28);g.fill()}}});
+}
+const flakes=Array.from({length:170},()=>({x:Math.random()*W,y:Math.random()*H,r:.8+Math.random()*2.2,v:30+Math.random()*60,p:Math.random()*6}));
+
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function drawHouse(h,s){
+  ctx.fillStyle=h.col;ctx.fillRect(h.x0,h.wall,h.x1-h.x0,G-h.wall);
+  ctx.fillStyle=h.dark;ctx.fillRect(s?h.x0:h.x1-18,h.wall,18,G-h.wall);
+  ctx.fillStyle='#ffd166';[[h.x0+30,h.wall+30],[h.x0+130,h.wall+30]].forEach(([x,y])=>{ctx.fillRect(x,y,40,34)});
+  ctx.fillStyle=h.dark;[[h.x0+30,h.wall+30],[h.x0+130,h.wall+30]].forEach(([x,y])=>{ctx.fillRect(x+18,y,4,34);ctx.fillRect(x,y+15,40,4)});
+  ctx.fillStyle='#5a3b2a';ctx.fillRect(h.x0+82,G-70,36,70);
+  ctx.fillStyle='#463a44';ctx.fillRect(h.ridge+(s?-60:40),h.top+4,20,44);
+  ctx.fillStyle='#2b2230';ctx.beginPath();ctx.moveTo(h.el,h.wall+6);ctx.lineTo(h.ridge,h.top);ctx.lineTo(h.er,h.wall+6);ctx.lineTo(h.er,h.wall+14);ctx.lineTo(h.ridge,h.top+10);ctx.lineTo(h.el,h.wall+14);ctx.fill();
+  const d=roofDepth(h)+3,full=h.load/CAP;
+  ctx.fillStyle='#f2f7ff';ctx.beginPath();ctx.moveTo(h.el,h.wall+6);ctx.lineTo(h.ridge,h.top);ctx.lineTo(h.er,h.wall+6);ctx.lineTo(h.er-4,h.wall+6-d);ctx.lineTo(h.ridge,h.top-d);ctx.lineTo(h.el+4,h.wall+6-d);ctx.fill();
+  const warn=full>.75&&Math.floor(performance.now()/180)%2;
+  ctx.font='26px "Lilita One",sans-serif';ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='#0a1426';ctx.fillStyle=warn?'#ff5a4a':'#fff';
+  const lab=Math.min(100,Math.round(full*100))+' %';ctx.strokeText(lab,h.ridge,h.top-d-14);ctx.fillText(lab,h.ridge,h.top-d-14);
+}
+function drawCar(c,col){ctx.save();const sc=1+c.dy/140;ctx.translate(c.x+50,G-1+c.dy);ctx.scale(sc,sc);
+  ctx.fillStyle=col;rr(-50,-36,100,26,8);ctx.fill();rr(-30,-56,58,24,9);ctx.fill();
+  ctx.fillStyle='#bfe3ff';rr(-24,-51,22,16,4);ctx.fill();rr(2,-51,20,16,4);ctx.fill();
+  ctx.fillStyle='#fff6c2';ctx.fillRect(42,-30,8,7);ctx.fillStyle='#e04a3a';ctx.fillRect(-50,-30,6,7);
+  ctx.fillStyle='#14181f';[-28,28].forEach(x=>{ctx.beginPath();ctx.arc(x,-10,11,0,7);ctx.fill()});ctx.restore()}
+function drawSnow(s){const[a,b]=DRIVE[s];const gr=ctx.createLinearGradient(0,G-160,0,G);gr.addColorStop(0,'#ffffff');gr.addColorStop(1,'#bccde8');
+  ctx.fillStyle=gr;ctx.beginPath();ctx.moveTo(a,G);for(let i=colAt(a);i<=colAt(b);i++)if(active[i])ctx.lineTo(i*C+2,G-snow[i]);ctx.lineTo(b,G);ctx.fill()}
+function drawItems(){const now=performance.now()/1000;for(const it of items){const d=snow[it.i]-it.h,x=it.i*C+2,y=G-it.h,pu=.5+.5*Math.sin(now*5+it.g);
+  ctx.globalAlpha=d<4?1:Math.max(.6,1-d/80);ctx.fillStyle='#ffd166';rr(x-13,y-22,26,22,4);ctx.fill();ctx.fillStyle='#e5533d';ctx.fillRect(x-3,y-22,6,22);ctx.fillRect(x-13,y-13,26,5);
+  ctx.globalAlpha=.55+.45*pu;ctx.fillStyle='#fff2a8';const sy=Math.min(y-30,G-snow[it.i]-10),r=6+5*pu;ctx.beginPath();ctx.moveTo(x,sy-r);ctx.lineTo(x+2,sy-2);ctx.lineTo(x+r,sy);ctx.lineTo(x+2,sy+2);ctx.lineTo(x,sy+r);ctx.lineTo(x-2,sy+2);ctx.lineTo(x-r,sy);ctx.lineTo(x-2,sy-2);ctx.fill();ctx.globalAlpha=1}}
+function drawFence(){ctx.fillStyle='#6b4a33';for(let k=0;k<3;k++)ctx.fillRect(FENCE[0]+1+k*7,FTOP+(k%2?4:0),5,G-FTOP);ctx.fillStyle='#55392a';ctx.fillRect(FENCE[0]-4,FTOP+16,28,6);ctx.fillRect(FENCE[0]-4,FTOP+46,28,6);ctx.fillStyle='#f2f7ff';ctx.fillRect(FENCE[0]-1,FTOP-3,22,5)}
+function drawP(p){const y=surf(p.x),c=COLS[p.s];ctx.save();ctx.translate(p.x,y);ctx.scale(p.face,1);
+  const bob=Math.sin(p.walk)*3;ctx.fillStyle='#1b2333';ctx.fillRect(-8,-18,6,18+bob*.3);ctx.fillRect(2,-18,6,18-bob*.3);
+  ctx.fillStyle=c;rr(-11,-44,22,28,7);ctx.fill();
+  ctx.fillStyle='#f1c7a5';ctx.beginPath();ctx.arc(0,-52,9,0,7);ctx.fill();
+  ctx.fillStyle=p.s?'#1f4f9a':'#9a2a1f';ctx.beginPath();ctx.arc(0,-55,9.5,Math.PI,0);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,-66,3.5,0,7);ctx.fill();
+  let ang=.55;if(p.kaputt>0)ang=1.5;else if(p.charging)ang=.55-p.ch*2.5;else if(p.anim>0)ang=-1.2+(1-p.anim/.25)*1.6;
+  ctx.translate(2,-32);ctx.rotate(ang);ctx.strokeStyle='#8a5a3a';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(34,0);ctx.stroke();
+  ctx.fillStyle=p.kaputt>0?'#5a5f6a':'#9aa7b8';rr(32,-8,14,p.kaputt>0?8:16,3);ctx.fill();ctx.restore();
+  if(p.fraese>0){ctx.strokeStyle='#ffb35c';ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,y-34,32,0,7);ctx.stroke()}
+  if(p.riesen>0){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(p.x+p.face*20,y-72,10,0,7);ctx.fill()}
+  if(p.charging){ctx.fillStyle='#0a1426';rr(p.x-24,y-88,48,9,4);ctx.fill();ctx.fillStyle=p.ch>.95?'#ff5a4a':'#ffd166';rr(p.x-23,y-87,46*p.ch,7,3);ctx.fill()}
+  if(p.knock>0){ctx.strokeStyle='#ffd166';ctx.lineWidth=4;ctx.beginPath();ctx.arc(p.x,y-82,9,-1.57,-1.57+6.28*p.knock/.8);ctx.stroke()}
+}
+function hud(){
+  ctx.textAlign='left';P.forEach((p,s)=>{const x=s?W-300:24;ctx.fillStyle='rgba(6,12,26,.7)';rr(x,18,276,86,10);ctx.fill();
+    ctx.font='20px "Lilita One",sans-serif';ctx.fillStyle=COLS[s];ctx.fillText(NAMES[s],x+12,47);
+    ctx.fillStyle='#24375a';rr(x+70,30,150,18,6);ctx.fill();ctx.fillStyle=p.free>=WIN?'#ffd166':COLS[s];rr(x+70,30,Math.max(4,150*Math.min(1,p.free/WIN)),18,6);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='16px Nunito,sans-serif';ctx.fillText(Math.round(p.free*100)+' %',x+228,46);
+    for(let k=0;k<2;k++){const sx=x+12+k*130,it=p.inv[k];ctx.fillStyle=it?it[3]:'rgba(255,255,255,.07)';rr(sx,64,122,30,7);ctx.fill();ctx.font='800 14px Nunito,sans-serif';ctx.fillStyle=it?'#0a1426':'#5d6f8f';ctx.fillText(it?(k===0?(s?(mode==='bot'?'':'Enter: '):'E: '):'')+it[2]:'leer',sx+8,84)}});
+  const r=Math.max(0,roundLen-t),mm=Math.floor(r/60),ss=String(Math.floor(r%60)).padStart(2,'0');
+  ctx.textAlign='center';ctx.font='34px "Lilita One",sans-serif';ctx.lineWidth=6;ctx.strokeStyle='#0a1426';ctx.fillStyle=r<15?'#ff5a4a':'#fff';ctx.strokeText(mm+':'+ss,W/2,52);ctx.fillText(mm+':'+ss,W/2,52);
+  ctx.font='15px Nunito,sans-serif';ctx.fillStyle='#a7b8d4';ctx.fillText('Einfahrt frei (Ziel 85 %)',W/2,74);
+  ctx.font='22px "Lilita One",sans-serif';ctx.lineWidth=5;for(const q of pops){ctx.globalAlpha=Math.min(1,q.t*2);ctx.strokeStyle='#0a1426';ctx.fillStyle=q.c;const x=Math.max(170,Math.min(W-170,q.x));ctx.strokeText(q.txt,x,q.y);ctx.fillText(q.txt,x,q.y)}ctx.globalAlpha=1;
+  if(banner){const a=Math.min(1,banner.t*2);ctx.globalAlpha=a;ctx.font='92px "Lilita One",sans-serif';ctx.lineWidth=12;ctx.strokeStyle='#0a1426';ctx.fillStyle=banner.c;ctx.strokeText(banner.txt,W/2,230);ctx.fillText(banner.txt,W/2,230);
+    ctx.font='28px "Lilita One",sans-serif';ctx.lineWidth=6;ctx.fillStyle='#fff';ctx.strokeText(banner.sub,W/2,272);ctx.fillText(banner.sub,W/2,272);ctx.globalAlpha=1}
+}
+function draw(dt){
+  ctx.save();if(shake>0)ctx.translate((Math.random()-.5)*shake*22,(Math.random()-.5)*shake*16);
+  ctx.drawImage(bg,0,0);ctx.fillStyle='#1a2640';ctx.fillRect(-20,G,W+40,H-G+20);ctx.fillStyle='#2c3442';DRIVE.forEach(([a,b])=>ctx.fillRect(a,G,b-a,8));
+  HOUSES.forEach(drawHouse);cars.forEach((c,s)=>{if(!c.go)drawCar(c,CARC[s])});
+  drawSnow(0);drawSnow(1);drawItems();drawFence();P.forEach(drawP);
+  for(const q of proj){if(q.gnome){ctx.fillStyle='#e5533d';ctx.beginPath();ctx.moveTo(q.x,q.y-22);ctx.lineTo(q.x+9,q.y-4);ctx.lineTo(q.x-9,q.y-4);ctx.fill();ctx.fillStyle='#f1c7a5';ctx.beginPath();ctx.arc(q.x,q.y,6,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(q.x,q.y+7,6,0,3.14);ctx.fill();continue}ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(q.x,q.y,4+Math.sqrt(q.m)/4,0,7);ctx.fill()}ctx.fillStyle='#fff';
+  for(const p of parts){ctx.globalAlpha=Math.max(0,p.life/.6);ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill()}ctx.globalAlpha=1;
+  cars.forEach((c,s)=>{if(c.go)drawCar(c,CARC[s])});
+  for(const f of flakes){const st=storm>0?3:1;f.y+=f.v*dt*st;f.x+=Math.sin(f.y/40+f.p)*.4-(st-1)*90*dt;if(f.x<0)f.x+=W;if(f.y>H){f.y=-5;f.x=Math.random()*W}ctx.globalAlpha=.75;ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,7);ctx.fill()}ctx.globalAlpha=1;
+  ctx.restore();if(state!=='menu')hud();
+}
+
+let last=performance.now(),acc=0;
+function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;acc+=dt;while(acc>=1/120){step(1/120);acc-=1/120}draw(dt);requestAnimationFrame(loop)}
+
+const $=id=>document.getElementById(id);
+function showEnd(){$('et').textContent=winner<0?'Unentschieden':NAMES[winner]+' gewinnt!';$('et').style.color=winner<0?'#fff':COLS[winner];$('es').textContent=lastNote;$('end').hidden=false}
+function start(m){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}reset(m);state='play';$('menu').hidden=true;$('end').hidden=true;$('touch').classList.toggle('on',m==='bot');cv.focus?.()}
+$('b2').onclick=()=>start('2p');$('bb').onclick=()=>start('bot');$('again').onclick=()=>start(mode);$('tomenu').onclick=()=>{state='menu';$('end').hidden=true;$('menu').hidden=false};
+const GAME=['KeyA','KeyD','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'];
+addEventListener('keydown',e=>{if(!e.repeat&&state==='play'){if(e.code==='KeyE')useItem(P[0]);if((e.code==='Enter'||e.code==='NumpadEnter')&&mode==='2p'){useItem(P[1]);e.preventDefault()}}if(GAME.includes(e.code)){K[e.code]=1;if(state==='play')e.preventDefault()}if(e.code==='KeyR'&&state!=='menu')start(mode)});
+addEventListener('keyup',e=>{K[e.code]=0});
+addEventListener('blur',()=>{for(const k in K)K[k]=0});
+document.querySelectorAll('#touch button').forEach(b=>{const k=b.dataset.k,on=e=>{e.preventDefault();T[k]=1},off=()=>{T[k]=0};b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,off))});
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{roundLen=+b.dataset.min*60;try{localStorage.setItem('ssk-min',b.dataset.min)}catch(e){}document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
+try{const m=localStorage.getItem('ssk-min');if(m)document.querySelector(`.seg button[data-min="${m}"]`)?.click()}catch(e){}
+$('tu').addEventListener('pointerdown',e=>{e.preventDefault();useItem(P[0])});
+reset('bot');P[0].x=520;P[0].charging=true;P[0].ch=.7;proj.push({x:600,y:360,vx:400,vy:-60,m:300,s:0});HOUSES[1].load=CAP*.82;stats();
+requestAnimationFrame(loop);
+}
+</script>
+
+</html>
