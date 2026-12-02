@@ -2,7 +2,7 @@
 
 Browser-Spiel für 2: Zwei Nachbarn räumen um die Wette Schnee. Wer genug Schnee aufs Nachbardach wirft, löst eine Dachlawine aus. Wer zuerst seine Einfahrt frei hat, fährt mit dem Auto los.
 
-**Stand:** Prototyp 0.3. Eine einzige Datei (`index.html`), keine Abhängigkeiten, einfach im Browser öffnen.
+**Stand:** Prototyp 0.4. Eine einzige Datei (`index.html`), keine Abhängigkeiten, einfach im Browser öffnen.
 
 ## Steuerung
 | | Rot (links) | Blau (rechts) |
@@ -26,6 +26,6 @@ Browser-Spiel für 2: Zwei Nachbarn räumen um die Wette Schnee. Wer genug Schne
 Vanilla JS + Canvas, logische Auflösung 1280×640. Schnee als Höhenprofil in 4-px-Spalten (wie bei Worms), Physik mit festem Zeitschritt 1/120 s.
 
 ## Nächste Schritte
-1. 0.4: Geschenke müssen sich selbst erklären (Symbole, sichtbare Effekte, Hinweis beim ersten Mal)
+1. ~~0.4: Geschenke erklären sich selbst~~ erledigt (Symbole, Dampf bei Salz/Föhn, Schneespritzer bei Fräse, Hinweis beim ersten Fund)
 2. Test mit 3–5 Leuten ohne Erklärung
 3. Danach: Bot verbessern, Online 1 gegen 1 per Link, CrazyGames
