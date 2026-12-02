@@ -2,7 +2,7 @@
 
 Browser-Spiel für 2: Zwei Nachbarn räumen um die Wette Schnee. Wer genug Schnee aufs Nachbardach wirft, löst eine Dachlawine aus. Wer zuerst seine Einfahrt frei hat, fährt mit dem Auto los.
 
-**Stand:** Prototyp 0.6. Live: https://marvinmoosmann.github.io/schneeschaufel-krieg/ Eine einzige Datei (`index.html`), keine Abhängigkeiten, einfach im Browser öffnen.
+**Stand:** Prototyp 0.7. Live: https://marvinmoosmann.github.io/schneeschaufel-krieg/ Eine einzige Datei (`index.html`), keine Abhängigkeiten, einfach im Browser öffnen.
 
 ## Steuerung
 | | Rot (links) | Blau (rechts) |
@@ -15,9 +15,25 @@ Browser-Spiel für 2: Zwei Nachbarn räumen um die Wette Schnee. Wer genug Schne
 `R` startet die Runde neu. Spielmodi: 2 Spieler an einer Tastatur, gegen Bot oder **online über Link**. Rundenzeit wählbar (1/2/3/5 min).
 
 ## Karriere (Einzelspieler)
-- 12 Level auf 4 Karten: Vorstadt (1–3), Reihenhaus (4–6), Bergdorf (7–9), Berghütte (10–12)
+- 24 Level auf 6 Karten: Vorstadt (1–4), Reihenhaus (5–8), Bauernhof (9–12), Bergdorf (13–16), Berghütte (17–20), Polarnacht (21–24)
 - Karten werden breiter (1280 → 1920 px Welt), schneien stärker und haben empfindlichere Dächer
-- Der Bot wird pro Level genauer, schneller, nutzt Geschenke öfter und zielt mehr aufs Dach (`diff(L)` in `index.html`)
+- Der Bot wird pro Level genauer, schneller, nutzt Geschenke öfter und zielt mehr aufs Dach (`diff(L)`)
+- **Twists** ab Level 3 (Liste `TW_L` in `index.html`), teils kombiniert:
+
+| Twist | Wirkung |
+|---|---|
+| Geschenkeregen | dreimal so viele Geschenke |
+| Eiliger Termin | 75 s, Auto **muss** raus, sonst verloren |
+| Schneepflug | fährt alle ~20 s durch und schiebt Schnee in beide Einfahrten |
+| Glatteis | Figuren rutschen nach |
+| Lawinengefahr | Dächer halten nur 60 % |
+| Nachbar mit Fräse | Bot bekommt alle 16 s die Fräse |
+| Starker Wind | Wind lenkt Würfe ab, Pfeil oben zeigt Richtung und Stärke |
+| Ohne Geschenke | nichts im Schnee |
+| Stromausfall | alles dunkel, nur Stirnlampen und Fenster leuchten |
+| Föhnsturm | Föhn/Schneesturm alle ~10 s |
+| Boss (Level 24) | maximal starker Bot, Fräse alle 11 s |
+
 - Fortschritt bleibt im Browser gespeichert (localStorage `ssk-unl`)
 - Verloren? „Nochmal“, **Video ansehen → Level überspringen** oder **Video → Nochmal mit 2 Geschenken**
 - Vor jedem 2. Level eine kurze Werbepause (midgame)
@@ -50,6 +66,6 @@ Vanilla JS + Canvas, logische Auflösung 1280×640. Schnee als Höhenprofil in 4
 1. ~~0.4: Geschenke erklären sich selbst~~ erledigt (Symbole, Dampf bei Salz/Föhn, Schneespritzer bei Fräse, Hinweis beim ersten Fund)
 2. Test mit 3–5 Leuten ohne Erklärung
 3. ~~Online 1 gegen 1 per Link~~ erledigt (0.5)
-4. ~~Karriere mit Leveln, Karten, Werbe-Schnittstelle~~ erledigt (0.6)
-5. Balance der 12 Level mit echten Spielern testen
+4. ~~Karriere mit Leveln, Karten, Werbe-Schnittstelle~~ erledigt (0.6), ~~24 Level + Twists~~ erledigt (0.7)
+5. Balance der 24 Level mit echten Spielern testen
 6. CrazyGames-SDK einbinden und einreichen
