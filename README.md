@@ -2,7 +2,7 @@
 
 Browser-Spiel für 2: Zwei Nachbarn räumen um die Wette Schnee. Wer genug Schnee aufs Nachbardach wirft, löst eine Dachlawine aus. Wer zuerst seine Einfahrt frei hat, fährt mit dem Auto los.
 
-**Stand:** Prototyp 0.5. Eine einzige Datei (`index.html`), keine Abhängigkeiten, einfach im Browser öffnen.
+**Stand:** Prototyp 0.6. Live: https://marvinmoosmann.github.io/schneeschaufel-krieg/ Eine einzige Datei (`index.html`), keine Abhängigkeiten, einfach im Browser öffnen.
 
 ## Steuerung
 | | Rot (links) | Blau (rechts) |
@@ -13,6 +13,19 @@ Browser-Spiel für 2: Zwei Nachbarn räumen um die Wette Schnee. Wer genug Schne
 | Geschenk einsetzen | E | Enter |
 
 `R` startet die Runde neu. Spielmodi: 2 Spieler an einer Tastatur, gegen Bot oder **online über Link**. Rundenzeit wählbar (1/2/3/5 min).
+
+## Karriere (Einzelspieler)
+- 12 Level auf 4 Karten: Vorstadt (1–3), Reihenhaus (4–6), Bergdorf (7–9), Berghütte (10–12)
+- Karten werden breiter (1280 → 1920 px Welt), schneien stärker und haben empfindlichere Dächer
+- Der Bot wird pro Level genauer, schneller, nutzt Geschenke öfter und zielt mehr aufs Dach (`diff(L)` in `index.html`)
+- Fortschritt bleibt im Browser gespeichert (localStorage `ssk-unl`)
+- Verloren? „Nochmal“, **Video ansehen → Level überspringen** oder **Video → Nochmal mit 2 Geschenken**
+- Vor jedem 2. Level eine kurze Werbepause (midgame)
+
+## Werbung
+- `Ads` nutzt das CrazyGames-SDK v3, wenn `window.CrazyGames.SDK` existiert: `requestAd('rewarded'|'midgame')`, `gameplayStart/Stop`, Ton aus während der Werbung.
+- Ohne SDK läuft ein Platzhalter (5 s Video bzw. 2 s Pause), damit man den Ablauf testen kann.
+- **Vor dem Einreichen:** SDK-Script von CrazyGames einbinden und Ablauf mit deren QA-Tool prüfen (Doku: docs.crazygames.com).
 
 ## Regeln
 - 85 % der Einfahrt frei → Sieg. Ist die Zeit um, gewinnt, wer weniger Schnee hat.
@@ -37,4 +50,6 @@ Vanilla JS + Canvas, logische Auflösung 1280×640. Schnee als Höhenprofil in 4
 1. ~~0.4: Geschenke erklären sich selbst~~ erledigt (Symbole, Dampf bei Salz/Föhn, Schneespritzer bei Fräse, Hinweis beim ersten Fund)
 2. Test mit 3–5 Leuten ohne Erklärung
 3. ~~Online 1 gegen 1 per Link~~ erledigt (0.5)
-4. Danach: Bot verbessern, CrazyGames
+4. ~~Karriere mit Leveln, Karten, Werbe-Schnittstelle~~ erledigt (0.6)
+5. Balance der 12 Level mit echten Spielern testen
+6. CrazyGames-SDK einbinden und einreichen
