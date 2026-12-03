@@ -441,10 +441,13 @@ const Ads={sdk:null,
   uninvite(){try{this.sdk&&this.sdk.game.hideInviteButton()}catch(e){}},
   room(){try{if(this.sdk)return this.sdk.game.getInviteParam('roomId')}catch(e){}return new URLSearchParams(location.search).get('roomId')}};
 
+// Progress: CrazyGames Data Module when available (synced with the CrazyGames account), plus localStorage
+const Store={get(k){try{if(Ads.sdk){const v=Ads.sdk.data.getItem(k);if(v!=null)return v}}catch(e){}try{return localStorage.getItem(k)}catch(e){return null}},
+  set(k,v){try{Ads.sdk&&Ads.sdk.data.setItem(k,String(v))}catch(e){}try{localStorage.setItem(k,String(v))}catch(e){}}};
 // Levels
 const LEVELS=MAPS.flatMap((m,mi)=>[0,1,2,3].map(k=>({mi,k})));
-let unl=0;try{unl=Math.max(0,Math.min(LEVELS.length,parseInt(localStorage.getItem('ssk-unl')||'0',10)||0))}catch(e){}
-function unlock(n){if(n>unl){unl=Math.min(LEVELS.length,n);try{localStorage.setItem('ssk-unl',String(unl))}catch(e){}renderMaps()}}
+let unl=Math.max(0,Math.min(LEVELS.length,parseInt(Store.get('ssk-unl')||'0',10)||0));
+function unlock(n){if(n>unl){unl=Math.min(LEVELS.length,n);Store.set('ssk-unl',unl);renderMaps()}}
 function startLevel(i,bonus){lvl=i;D=diff(i);TW=Object.fromEntries(TW_L[i].map(k=>[k,1]));if(TW.boss)D={noise:.02,wait:.06,jit:.12,roof:.7,item:1,speed:1.25,knock:.8};roundLen=TW.rush?75:90;buildMap(LEVELS[i].mi);if(TW.aval)CAP*=.6;start('bot');
   if(TW_L[i].length)banner={txt:TW_L[i].map(k=>TWN[k]).join(' + ').toUpperCase()+'!',sub:TW_L[i].map(k=>TWD[k]).join(' · '),c:TW.boss?'#ff5a4a':'#ffd166',t:3.4};
   if(bonus){P[0].inv=[ITEMS[0],ITEMS[1]];pop(P[0],'Bonus: Salt + Snow Blower','#7be08a','salz',2.5)}}
@@ -528,11 +531,11 @@ addEventListener('keydown',e=>{ensureAC();if(e.target&&e.target.tagName==='INPUT
   if(e.code==='KeyR'&&(state==='play'||state==='over')&&!adOpen&&(mode!=='online'||state==='over'))again()});
 addEventListener('keyup',e=>{KEY[e.code]=0});
 addEventListener('blur',()=>{for(const k in KEY)KEY[k]=0;PT.clear();recount()});
-document.querySelectorAll('#mseg button').forEach(b=>b.onclick=()=>{try{localStorage.setItem('ssk-min',b.dataset.min)}catch(e){}document.querySelectorAll('#mseg button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
+document.querySelectorAll('#mseg button').forEach(b=>b.onclick=()=>{Store.set('ssk-min',b.dataset.min);document.querySelectorAll('#mseg button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
 function renderMaps(){const box=$('mmap');box.querySelectorAll('button').forEach(b=>b.remove());
   MAPS.forEach((m,i)=>{const b=document.createElement('button');const open=i===0||unl>i*4;b.textContent=m.name;b.disabled=!open;b.setAttribute('aria-pressed',String(i===freeMap));
-    b.onclick=()=>{freeMap=i;try{localStorage.setItem('ssk-map',String(i))}catch(e){}renderMaps();buildMap(i);reset('bot');pose()};box.appendChild(b)});menuHome()}
-try{const m=localStorage.getItem('ssk-min');if(m)document.querySelector(`#mseg button[data-min="${m}"]`)?.click();const fm=parseInt(localStorage.getItem('ssk-map')||'0',10);if(fm>0&&fm<MAPS.length&&unl>fm*4)freeMap=fm}catch(e){}
+    b.onclick=()=>{freeMap=i;Store.set('ssk-map',i);renderMaps();buildMap(i);reset('bot');pose()};box.appendChild(b)});menuHome()}
+try{const m=Store.get('ssk-min');if(m)document.querySelector(`#mseg button[data-min="${m}"]`)?.click();const fm=parseInt(Store.get('ssk-map')||'0',10);if(fm>0&&fm<MAPS.length&&unl>fm*4)freeMap=fm}catch(e){}
 function pose(){P[0].x=Math.min(DRIVE[0][1]-40,520);P[0].charging=true;P[0].ch=.62;proj.push({x:DRIVE[0][1]-30,y:360,vx:400,vy:-60,m:300,s:0});HOUSES[1].load=CAP*.82;stats()}
 renderMaps();buildMap(freeMap);reset('bot');pose();
 if(SHOT)window.__ssk=Object.assign(SHOT,{T,cv,ITEMS,aimPower,surf,roofY,roofDepth,startLevel,useItem,lawine,hideAll,
@@ -540,7 +543,7 @@ if(SHOT)window.__ssk=Object.assign(SHOT,{T,cv,ITEMS,aimPower,surf,roofY,roofDept
   frame(dt){let a=dt;while(a>1e-6){const h=Math.min(1/120,a);step(h);a-=h}draw(dt)}});
 requestAnimationFrame(loop);
 const hm=/^#(ssk-[a-z0-9]{4,12})$/.exec(location.hash);if(hm)join(hm[1]);
-Ads.init().then(()=>{if(hm||net.role)return;const r=Ads.room();if(r&&/^ssk-[a-z0-9]{4,12}$/.test(r))join(r)});
+Ads.init().then(()=>{if(Ads.sdk){const v=Math.min(LEVELS.length,parseInt(Store.get('ssk-unl')||'0',10)||0);if(v>unl){unl=v;renderMaps()}else if(unl>v)Store.set('ssk-unl',unl)}if(hm||net.role)return;const r=Ads.room();if(r&&/^ssk-[a-z0-9]{4,12}$/.test(r))join(r)});
 }
 </script>
 </html>
