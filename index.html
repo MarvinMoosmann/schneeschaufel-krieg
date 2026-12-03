@@ -543,7 +543,9 @@ if(SHOT)window.__ssk=Object.assign(SHOT,{T,cv,ITEMS,aimPower,surf,roofY,roofDept
   frame(dt){let a=dt;while(a>1e-6){const h=Math.min(1/120,a);step(h);a-=h}draw(dt)}});
 requestAnimationFrame(loop);
 const hm=/^#(ssk-[a-z0-9]{4,12})$/.exec(location.hash);if(hm)join(hm[1]);
-Ads.init().then(()=>{if(Ads.sdk){const v=Math.min(LEVELS.length,parseInt(Store.get('ssk-unl')||'0',10)||0);if(v>unl){unl=v;renderMaps()}else if(unl>v)Store.set('ssk-unl',unl)}if(hm||net.role)return;const r=Ads.room();if(r&&/^ssk-[a-z0-9]{4,12}$/.test(r))join(r)});
+Ads.init().then(()=>{if(Ads.sdk){const v=Math.min(LEVELS.length,parseInt(Store.get('ssk-unl')||'0',10)||0);if(v>unl){unl=v;renderMaps()}else if(unl>v)Store.set('ssk-unl',unl)}if(hm||net.role)return;const r=Ads.room();if(r&&/^ssk-[a-z0-9]{4,12}$/.test(r))return join(r);
+  // Instant multiplayer: started from a CrazyGames party → go straight into a private room
+  let im=false;try{im=!!(Ads.sdk&&Ads.sdk.game.isInstantMultiplayer)}catch(e){}if(im&&state==='menu')$('bhost').onclick()});
 }
 </script>
 </html>

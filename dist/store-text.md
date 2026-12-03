@@ -28,6 +28,6 @@ Snow, Winter, Christmas, 2 Player, Multiplayer, Casual, Physics, Funny
 
 ## Notes for submission
 - Orientation: landscape (portrait shows a "turn your phone" hint), desktop + mobile
-- Multiplayer: 1 vs 1 private room via invite link (P2P/WebRTC via PeerJS), lobby size 2
+- Multiplayer: 1 vs 1 private room via invite link + invite button (P2P/WebRTC via PeerJS), lobby size 2, instant multiplayer opens a private room right away
 - Ads: switched off in this build (`ADS_ON=false`) for Basic Launch
 - Assets: all code, art and sound made for this game (procedural canvas drawing, synthesized sound). Fonts: Lilita One and Nunito (SIL Open Font License). Library: PeerJS (MIT)
