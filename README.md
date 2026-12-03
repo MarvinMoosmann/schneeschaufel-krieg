@@ -1,18 +1,23 @@
-# Schneeschaufel-Krieg
+# Snow Shovel Wars (Schneeschaufel-Krieg)
 
-Browser-Spiel für 2: Zwei Nachbarn räumen um die Wette Schnee. Wer genug Schnee aufs Nachbardach wirft, löst eine Dachlawine aus. Wer zuerst seine Einfahrt frei hat, fährt mit dem Auto los.
+Browser-Spiel: Zwei Nachbarn räumen um die Wette Schnee. Wer genug Schnee aufs Nachbardach wirft, löst eine Dachlawine aus. Wer zuerst seine Einfahrt frei hat, fährt mit dem Auto los.
 
-**Stand:** Prototyp 0.7. Live: https://marvinmoosmann.github.io/schneeschaufel-krieg/ Eine einzige Datei (`index.html`), keine Abhängigkeiten, einfach im Browser öffnen.
+**Stand:** 0.8 (Upload-Build für CrazyGames, Spielsprache Englisch). Live: https://marvinmoosmann.github.io/schneeschaufel-krieg/
+Dateien: `index.html` + `assets/` (Schriften, PeerJS lokal). Upload-Paket: `dist/snow-shovel-wars-crazygames.zip`.
 
 ## Steuerung
-| | Rot (links) | Blau (rechts) |
+| Aktion | Tastatur | Touch / Maus (Buttons auf dem Spielfeld) |
 |---|---|---|
-| Gehen | A / D | ← / → |
-| Ausholen & werfen | W halten, loslassen | ↑ halten, loslassen |
-| Eigenes Dach abklopfen (am Haus) | S halten | ↓ halten |
-| Geschenk einsetzen | E | Enter |
+| Gehen | A / D oder ← / → | ◀ ▶ unten links |
+| Zielen & werfen | Leertaste (oder W / ↑) halten, loslassen | THROW unten rechts halten |
+| Eigenes Dach abklopfen | S / ↓ halten | ROOF-Button auf dem eigenen Dach |
+| Geschenk einsetzen | E oder Enter | eigenes Panel oben antippen |
 
-`R` startet die Runde neu. Spielmodi: 2 Spieler an einer Tastatur, gegen Bot oder **online über Link**. Rundenzeit wählbar (1/2/3/5 min).
+- Beim Zielen zeigt ein **gestrichelter Bogen** genau, wo der Schnee landet (gold = beim Nachbarn, rot = eigene Seite/Zaun). Wind wird mitgerechnet.
+- Buttons sind mit den Tasten beschriftet; auf Touch-Geräten deutlich, am Desktop halbtransparent als Legende.
+- Level 1 hat ein Tutorial in Sprechblasen (Zielen → Werfen → Geschenk ausgraben → E/antippen → Dach treffen → eigenes Dach abklopfen).
+- Hochformat am Handy: Hinweis „Turn your phone“, Spiel pausiert.
+- Modi: **Solo** (24 Level) und **Play with a friend** (online per Link). Der 2-Spieler-Modus an einer Tastatur ist seit 0.8 entfernt.
 
 ## Karriere (Einzelspieler)
 - 24 Level auf 6 Karten: Vorstadt (1–4), Reihenhaus (5–8), Bauernhof (9–12), Bergdorf (13–16), Berghütte (17–20), Polarnacht (21–24)
@@ -39,9 +44,10 @@ Browser-Spiel für 2: Zwei Nachbarn räumen um die Wette Schnee. Wer genug Schne
 - Vor jedem 2. Level eine kurze Werbepause (midgame)
 
 ## Werbung
-- `Ads` nutzt das CrazyGames-SDK v3, wenn `window.CrazyGames.SDK` existiert: `requestAd('rewarded'|'midgame')`, `gameplayStart/Stop`, Ton aus während der Werbung.
-- Ohne SDK läuft ein Platzhalter (5 s Video bzw. 2 s Pause), damit man den Ablauf testen kann.
-- **Vor dem Einreichen:** SDK-Script von CrazyGames einbinden und Ablauf mit deren QA-Tool prüfen (Doku: docs.crazygames.com).
+- `Ads.init()` lädt das CrazyGames-SDK v3 dynamisch. Aktiv nur, wenn `SDK.environment === 'crazygames'` (oder lokal mit `?sdk` in der URL zum Testen).
+- Genutzt: `requestAd('rewarded'|'midgame')`, `gameplayStart/Stop`, `happytime` bei Level-Sieg, `loadingStop`, Mute-Einstellung der Plattform, `inviteLink`/`showInviteButton`/`getInviteParam('roomId')` für Online-Einladungen.
+- Ton aus während der Werbung. Auf anderen Seiten (GitHub Pages) läuft ein Platzhalter (5 s Video bzw. 2 s Pause), auf CrazyGames ohne SDK wird keine Werbung gezeigt.
+- **Vor dem Einreichen:** Zip im CrazyGames-Developer-Portal hochladen und mit deren QA-Tool prüfen (Doku: docs.crazygames.com).
 
 ## Regeln
 - 85 % der Einfahrt frei → Sieg. Ist die Zeit um, gewinnt, wer weniger Schnee hat.
@@ -52,9 +58,9 @@ Browser-Spiel für 2: Zwei Nachbarn räumen um die Wette Schnee. Wer genug Schne
 - Zufalls-Events: Föhn (alles taut), Schneesturm (alles schneit zu)
 
 ## Online-Modus
-- „Online · Link teilen“ erstellt einen Raum und zeigt einen Link (`…/#ssk-xxxxxx`). Wer ihn öffnet, ist automatisch verbunden.
+- „Play with a friend“ → Karte + Rundenzeit → „Create invite link“. Link `…/#ssk-xxxxxx` (auf CrazyGames: Einladungslink der Plattform mit `roomId`). Wer ihn öffnet, ist automatisch verbunden.
 - Rot = Host: rechnet das ganze Spiel. Blau = Gast: schickt nur Tasten, bekommt 30× pro Sekunde den Spielstand.
-- Online steuert jeder mit WASD **oder** Pfeiltasten, Geschenk mit E oder Enter.
+- Online steuert jeder mit WASD **oder** Pfeiltasten oder Touch, Geschenk mit E/Enter/Antippen.
 - Verbindung direkt Browser zu Browser (WebRTC über PeerJS, Vermittlung über den kostenlosen PeerJS-Server). Kein eigener Server nötig.
 - Grenzen: In manchen Firmen-/Uni-Netzen klappt WebRTC ohne TURN-Server nicht. Ist der Tab von Rot im Hintergrund, pausiert das Spiel für beide.
 - Funktioniert nur auf einer echten Webseite (z. B. GitHub Pages), nicht in der Claude-Artifact-Vorschau.
@@ -68,4 +74,5 @@ Vanilla JS + Canvas, logische Auflösung 1280×640. Schnee als Höhenprofil in 4
 3. ~~Online 1 gegen 1 per Link~~ erledigt (0.5)
 4. ~~Karriere mit Leveln, Karten, Werbe-Schnittstelle~~ erledigt (0.6), ~~24 Level + Twists~~ erledigt (0.7)
 5. Balance der 24 Level mit echten Spielern testen
-6. CrazyGames-SDK einbinden und einreichen
+6. ~~CrazyGames-Build (Englisch, Touch, Wurfbogen, Tutorial, SDK)~~ erledigt (0.8)
+7. Externer Tester spielt Level 1–3 durch, dann bei CrazyGames einreichen
