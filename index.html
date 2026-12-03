@@ -432,13 +432,17 @@ const Ads={sdk:null,
       const S=window.CrazyGames.SDK;await Promise.race([S.init(),new Promise((_,no)=>setTimeout(no,5000))]);
       if(S.environment==='crazygames'||(S.environment==='local'&&/[?&]sdk\b/.test(location.search)))this.sdk=S}catch(e){this.sdk=null}
     if(this.sdk){try{const st=this.sdk.game.settings;if(st)muted=!!st.muteAudio;this.sdk.game.addSettingsChangeListener(n=>{muted=!!n.muteAudio})}catch(e){}
-      try{this.sdk.game.loadingStop()}catch(e){}}},
+      try{this.sdk.game.loadingStop()}catch(e){}
+      // A friend accepts an invite while the game is already open → switch into that room
+      try{this.sdk.game.addJoinRoomListener(p=>{const r=p&&(p.roomId||(p.inviteParams&&p.inviteParams.roomId));if(!r||!/^ssk-[a-z0-9]{4,12}$/.test(r)||net.code===r)return;netClose();join(r)})}catch(e){}}},
   show(kind){return new Promise(res=>{if(!adsOK())return res(kind!=='rewarded');if(!this.sdk)return onPortal?res(kind!=='rewarded'):fakeAd(kind,res);let done=false;adOpen=true;const end=ok=>{if(done)return;done=true;adOpen=false;mute(false);res(ok)};
     try{this.sdk.ad.requestAd(kind,{adStarted:()=>mute(true),adFinished:()=>end(true),adError:()=>end(kind!=='rewarded')})}catch(e){end(kind!=='rewarded')}})},
   play(){try{this.sdk&&this.sdk.game.gameplayStart()}catch(e){}},stop(){try{this.sdk&&this.sdk.game.gameplayStop()}catch(e){}},
   happy(){try{this.sdk&&this.sdk.game.happytime()}catch(e){}},
   invite(code){try{if(this.sdk){const u=this.sdk.game.inviteLink({roomId:code});try{this.sdk.game.showInviteButton({roomId:code})}catch(e){}return u}}catch(e){}return location.origin+location.pathname+'#'+code},
   uninvite(){try{this.sdk&&this.sdk.game.hideInviteButton()}catch(e){}},
+  roomUp(code,joinable){try{this.sdk&&this.sdk.game.updateRoom({roomId:code,isJoinable:!!joinable,inviteParams:{roomId:code}})}catch(e){}},
+  roomLeft(){try{this.sdk&&this.sdk.game.leftRoom()}catch(e){}},
   room(){try{if(this.sdk)return this.sdk.game.getInviteParam('roomId')}catch(e){}return new URLSearchParams(location.search).get('roomId')}};
 
 // Progress: CrazyGames Data Module when available (synced with the CrazyGames account), plus localStorage
@@ -493,22 +497,22 @@ function applySnap(s){t=s.t;state=s.st;winner=s.w;lastNote=s.n;windNow=s.wn||0;i
 function loadPeer(){return window.Peer?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='assets/peerjs-1.5.4.min.js';sc.onload=ok;sc.onerror=()=>no(new Error('could not load the network library'));document.head.appendChild(sc)})}
 function send(o){try{if(net.conn&&net.conn.open)net.conn.send(o)}catch(e){}}
 function lobby(msg,url){$('fopt').hidden=$('mbtn').hidden=true;$('lobby').hidden=false;$('lst').textContent=msg;$('lrow').hidden=!url;if(url)$('lurl').value=url;$('lcopy').textContent='Copy'}
-function netClose(msg){const c=net.conn,pe=net.peer;net.role=null;net.conn=null;net.peer=null;Ads.uninvite();try{c&&c.close()}catch(e){}try{pe&&pe.destroy()}catch(e){}
+function netClose(msg){const c=net.conn,pe=net.peer;const had=net.code;net.role=null;net.conn=null;net.peer=null;net.code=null;Ads.uninvite();if(had)Ads.roomLeft();try{c&&c.close()}catch(e){}try{pe&&pe.destroy()}catch(e){}
   if(msg){state='menu';hideAll();$('menu').hidden=false;lobby(msg,null)}}
 function menuHome(){$('lobby').hidden=$('fopt').hidden=true;$('mbtn').hidden=false;const n=Math.min(unl,LEVELS.length-1);$('bplay').textContent=unl?'▶ Play · Level '+(n+1):'▶ Play'}
 function backToMenu(){netClose();lvl=-1;D=null;if(location.hash)try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}menuHome();state='menu';mode='bot';hideAll();$('menu').hidden=false;Ads.stop()}
 function wire(c){c.on('data',onData);c.on('close',()=>{if(net.role)netClose('Connection lost.')});c.on('error',()=>{})}
 const peerErr=e=>e&&e.type==='browser-incompatible'?'Online play does not work in this browser or preview.':'Connection error ('+(e&&(e.type||e.message))+').';
 async function host(){lvl=-1;D=null;buildMap(freeMap);lobby('Creating a room …');try{await loadPeer()}catch(e){return lobby('Online play is not available here: '+e.message)}
-  const code='ssk-'+Math.random().toString(36).slice(2,8);net.role='host';net.me=0;
+  const code='ssk-'+Math.random().toString(36).slice(2,8);net.role='host';net.me=0;net.code=code;
   try{const pe=net.peer=new Peer(code);
-    pe.on('open',()=>lobby('Send this link to a friend. You play Red – the round starts as soon as they join.',Ads.invite(code)));
-    pe.on('connection',c=>{if(net.conn){c.close();return}net.conn=c;wire(c);c.on('open',()=>{Ads.uninvite();restartOnline()})});
+    pe.on('open',()=>{lobby('Send this link to a friend. You play Red – the round starts as soon as they join.',Ads.invite(code));Ads.roomUp(code,true)});
+    pe.on('connection',c=>{if(net.conn){c.close();return}net.conn=c;wire(c);c.on('open',()=>{Ads.uninvite();Ads.roomUp(code,false);restartOnline()})});
     pe.on('error',e=>{if(!net.conn)lobby(peerErr(e))})}catch(e){lobby(peerErr({type:'browser-incompatible'}))}}
 async function join(code){hideAll();$('menu').hidden=false;lobby('Joining the room …');try{await loadPeer()}catch(e){return lobby('Online play is not available here: '+e.message)}
-  net.role='guest';net.me=1;
+  net.role='guest';net.me=1;net.code=code;
   try{const pe=net.peer=new Peer();
-    pe.on('open',()=>{const c=net.conn=pe.connect(code,{reliable:true});wire(c);c.on('open',()=>lobby('Connected! You play Blue – here we go …'))});
+    pe.on('open',()=>{const c=net.conn=pe.connect(code,{reliable:true});wire(c);c.on('open',()=>{lobby('Connected! You play Blue – here we go …');Ads.roomUp(code,false)})});
     pe.on('error',e=>lobby(e.type==='peer-unavailable'?'Room not found. Is the link old, or did your friend close the game?':peerErr(e)))}catch(e){lobby(peerErr({type:'browser-incompatible'}))}}
 function onData(d){if(net.role==='host'){if(d.i)net.remote={l:d.i[0],r:d.i[1],th:d.i[2],kn:d.i[3]};if(d.use)useItem(P[1]);if(d.again&&state==='over')restartOnline()}
   else{if(d.start){roundLen=d.rl;lvl=-1;if(d.mi!==mapI||!M)buildMap(d.mi||0);start('online')}if(d.s&&P)applySnap(d.s)}}
